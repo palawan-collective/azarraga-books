@@ -1,0 +1,16 @@
+# Secrets and local state — never commit these
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+blobs/
+
+# Build artifacts (future Rust/Node code)
+target/
+node_modules/
+dist/
+
+# Editor/OS noise
+.DS_Store
+Thumbs.db

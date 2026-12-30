@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-31",
+  "status": "unconfirmed-only",
+  "policy": "Do not use any rule in this file in code, calculations, deadlines, invoices, forms, or reports until the company's accountant supplies or verifies it against the official issuance and changes its status to confirmed.",
+  "sources_reviewed": [
+    {
+      "name": "buwiz-forms",
+      "repository": "https://github.com/uriahg17/buwiz-forms",
+      "commit": "00a2003351ea56e7f7b585e1485ba31adf24514c",
+      "reviewed_on": "2026-12-31"
+    },
+    {
+      "name": "Wagecraft",
+      "repository": "https://github.com/Xyjor/Wagecraft",
+      "commit": "57d8faa710eb7c01acd625b819b84ae876cfa96f",
+      "reviewed_on": "2026-12-31"
+    }
+  ],
+  "rules": [
+    {
+      "id": "buwiz.calendar.recurring-deadlines",
+      "source": "buwiz-forms",
+      "source_path": "crates/bir-core/src/calendar_rules.rs",
+      "rule": "Compiled-in recurring BIR form filing deadlines and their periodic due-date rules.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Static Rust constants; repository tests only pin what the code does, not an independent legal verification. No accountant sign-off. Form applicability depends on taxpayer registration and tax types not yet confirmed for Azarraga.",
+      "accountant_action": "Confirm which forms apply to Azarraga, each form's current filing deadline rule, the official BIR issuance behind it, and the effectivity dates. Supply official sources.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "buwiz.calendar.holiday-adjustments",
+      "source": "buwiz-forms",
+      "source_path": "crates/bir-core/src/official_holidays.rs",
+      "rule": "2026 holiday table and the rule that moves a deadline falling on a weekend or listed holiday to the next working day.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "The shipped table has only ten 2026 regular holidays; it records no proclamation number, omits special non-working days and Eid'l Fitr and Eid'l Adha, has no 2027 table, and is not checked against an official proclamation. Holidays declared after the code release would be missed.",
+      "accountant_action": "Supply the official holiday proclamations (including special non-working days and any later amendments) and confirm the correct deadline-movement rule from BIR issuances for each affected filing.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "buwiz.forms.2550q-v2024-candidate",
+      "source": "buwiz-forms",
+      "source_path": "crates/bir-rules/src/generated/form_2550q_v2024_04_01_p7_9_6_0.rs",
+      "rule": "Generated 2550Q (April 2024 revision, eBIRForms package 7.9.6.0) validation and calculation candidate.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Compiled only under cfg(test); the reviewed production rule registry is empty. It is a candidate, not a released or accountant-reviewed rule set. Version and current BIR form revision are unconfirmed.",
+      "accountant_action": "Confirm whether 2550Q applies, the current BIR form revision and package version, and every validation/calculation rule against official BIR guidance and sample returns. Do not use the 2550Q candidate until then.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "buwiz.forms.other-42-forms-corpus",
+      "source": "buwiz-forms",
+      "source_path": "rules/forms/",
+      "rule": "Extracted validation/calculation/workflow rules for the other 42 eBIRForms forms in the repository corpus.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "The corpus is reference evidence, not runtime-loaded rules. The project's own docs state 0 forms are release_ready (all are ScaffoldOnly) and no form should be filed through it. Not reviewed for current revisions or Azarraga applicability.",
+      "accountant_action": "Identify the forms Azarraga actually files and supply the current official form revisions, instructions, and validation requirements before any rule is added to code.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "wagecraft.sss-contributions-ph-2026",
+      "source": "Wagecraft",
+      "source_path": "src-tauri/migrations/0009_rule_packs.sql",
+      "rule": "PH-2026 SSS contribution schedule (61 MSC brackets, employee/employer shares, Employees' Compensation amounts).",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "The repository calls itself a training project. Its plan says every rate and table must be verified against official SSS, PhilHealth, Pag-IBIG, BIR, and DOLE issuances before paying real people. The seed is dated to October 2026 and cites secondary sources, with official references still 'to check'.",
+      "accountant_action": "Supply the current official SSS contribution schedule and effectivity, and confirm rounding and payroll-cutoff treatment. Do not use the seeded table until then.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "wagecraft.philhealth-premium-ph-2026",
+      "source": "Wagecraft",
+      "source_path": "src-tauri/migrations/0009_rule_packs.sql",
+      "rule": "PH-2026 PhilHealth premium rate, floor, ceiling, and equal employee/employer sharing.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Training-project seed; plan disclaimer requires official PhilHealth verification. Source list is a news item and vendor articles, not a confirmed official issuance for the applicable period.",
+      "accountant_action": "Supply the current official PhilHealth circular/issuance, effectivity, floor/ceiling, and sharing rule.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "wagecraft.pagibig-contributions-ph-2026",
+      "source": "Wagecraft",
+      "source_path": "src-tauri/migrations/0009_rule_packs.sql",
+      "rule": "PH-2026 Pag-IBIG/HDMF contribution rates, salary threshold, and maximum compensation base.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Training-project seed; plan disclaimer requires official Pag-IBIG verification. Source list is a vendor blog, not a confirmed official issuance.",
+      "accountant_action": "Supply the current official Pag-IBIG/HDMF contribution rules and effectivity.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "wagecraft.bir-withholding-compensation-ph-2026",
+      "source": "Wagecraft",
+      "source_path": "src-tauri/migrations/0009_rule_packs.sql",
+      "rule": "PH-2026 BIR withholding tax on compensation tables (semi-monthly and monthly).",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Training-project seed labelled as TRAIN law from 2023 onward; the plan itself says to verify against BIR issuances. No accountant has confirmed that these brackets are current or complete (including the 2026 tax-exempt threshold).",
+      "accountant_action": "Supply the current official BIR withholding tax table/issuance and effectivity, and confirm whether the semi-monthly or monthly table applies to Azarraga's payroll.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "wagecraft.dole-premium-pay",
+      "source": "Wagecraft",
+      "source_path": "src-tauri/migrations/0009_rule_packs.sql",
+      "rule": "PH-2026 DOLE premium pay multipliers for day types, overtime, and 10% night differential.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Training-project seed; plan disclaimer requires official DOLE verification. Not checked against the current DOLE handbook or issuances, and no accountant or HR sign-off exists.",
+      "accountant_action": "Supply the current official DOLE premium-pay and night-differential rules and confirm which day types apply to Azarraga's schedules.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    },
+    {
+      "id": "wagecraft.holiday-calendar-2026-demo",
+      "source": "Wagecraft",
+      "source_path": "src-tauri/src/seed.rs",
+      "rule": "Demo 2026 holiday list used to classify regular, special non-working, and special working days for premium pay.",
+      "status": "unconfirmed",
+      "usable": false,
+      "verified_by_accountant": false,
+      "why_unconfirmed": "Demo seed only. The code comment says HR must enter the real list from each year's proclamation. No proclamation source is recorded, and the list is limited to 2026.",
+      "accountant_action": "Supply the official holiday proclamations for each applicable year and confirm the holiday type (regular, special non-working, special working) for payroll purposes.",
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "official_source": null
+    }
+  ],
+  "known_gaps": [
+    {
+      "source": "Wagecraft",
+      "path": "docs/wagecraft-plan.md",
+      "note": "13th-month pay is not implemented in Wagecraft v1 (the plan cites PD 851 as a known gap). No rule is recorded because no implementation exists; obtain official guidance before building it."
+    }
+  ]
+}
