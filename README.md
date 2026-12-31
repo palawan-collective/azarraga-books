@@ -42,9 +42,13 @@ No Docker, no VPS.
 
 ## Integration status
 
-- Nothing is wired up yet. Milestone 1 (after approval) starts the smallest
-  end-to-end slice: PostgreSQL-backed service, chart of accounts, journal
-  posting + reversal, owner login/approval, audit export, one PH invoice
-  draft.
+- Nothing is wired up yet. Milestone 1 follows the plan's scope, starting with
+  `docs/API.md`: API contract, database, login, roles, audit log. Rust types
+  are the source; TypeScript is generated from them.
+- Documents are called **quotation** and **billing statement** — never
+  "official invoice" (plan terminology, decided by the owner 2026-12-31).
+- Owner-only approval is decided: staff and agents cannot approve; the server
+  enforces this, not the screen.
+- PostgreSQL only. No SQLite in this project.
 - No `.env` secrets, no customer data, and no invented rates or deadlines in
   this repository.

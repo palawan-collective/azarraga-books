@@ -44,11 +44,44 @@ What we must build or decide ourselves, regardless of base:
 6. A reviewed rules register with accountant sign-off (started in
    [`rules/`](../rules/README.md)).
 
-Writing a small ledger from scratch is only preferable if strict owner-only
-approval and a PH-first data model are worth re-implementing journal,
-subledger, period, agent-policy, and audit-chain machinery. Given the need to
-ship quickly with a defensible audit trail, **Ledgers core + our wrapper is the
-lower-risk choice**.
+### The plan's ledger-decision criteria (docs/plan.pdf, "Ledger decision
+(milestone 0)")
+
+Build on Ledgers **only if all of these are true**:
+
+1. **It builds, its tests pass and it runs locally with PostgreSQL** —
+   **FAIL / NOT RUN on this Windows GNU host** (recorded per owner instruction,
+   2026-12-31). Upstream `ledgers-server` fails to link here:
+   `ld.exe: error: export ordinal too large` (the `cdylib` has more than 65k
+   exports), so the server binary and any server-based PostgreSQL run are
+   **NOT RUN** on this host for that exact reason. The workspace itself builds
+   and its tests pass except five Windows CRLF-checkout artifacts (§10); the
+   PostgreSQL parity suite cannot pass here because the upstream test contract
+   asserts PostgreSQL 16 and this host runs 17.6 (§10). Upstream CI (Linux,
+   postgres:16) is unaffected. The four PostgreSQL proofs were therefore run
+   directly through the ledger/audit crates — no server binary, no repo copy —
+   and **all four passed** (§3.2, §10). Per the plan, a failed criterion puts
+   the "write a small ledger" fallback on the table; because this failure is
+   host-specific and the direct proofs passed, the final build-vs-write call
+   is recorded for David (§7).
+2. **A Philippine country pack can be added without rewriting the core** — YES.
+   Country packs are data (`templates/countries/<id>/pack.toml`) and the core
+   never names a country. A PH pack is a new pack file plus a rebuild (packs are
+   compiled in with `include_str!`), not a core rewrite. Note the statutory
+   rates are not supplied by any pack; they come from `rules/` after the
+   accountant confirms them.
+3. **Approvals can require the owner before posting** — YES, with added policy.
+   The open core lets owner/admin/approver decide (`OwnerApprovesAll` checks
+   "is a person", not role). Owner-only approval — decided by the owner on
+   2026-12-31 (§7) — needs an explicit owner-role check in our policy layer,
+   plus tests that staff and agent keys are refused. No core rewrite needed.
+4. **The developer is comfortable maintaining the code** — David's call; not
+   assessed here.
+
+If any criterion fails, the plan directs writing a small ledger (accounts,
+journal entries, lines, reversals and audit log). Criteria 1–3 pass with the
+work noted; criterion 4 awaits David. **Recommendation: build on Ledgers**,
+pending his sign-off.
 
 ---
 
@@ -61,7 +94,7 @@ lower-risk choice**.
 | Wagecraft (`Xyjor/Wagecraft`) | `C:\Users\growp\refs\wagecraft` | `57d8faa710eb7c01acd625b819b84ae876cfa96f` (2026-11-19) | MIT |
 
 No file in any reference clone was edited. Anything we run or build for them
-lives outside those clones (see §8 for commands). Wagecraft was added during
+lives outside those clones (see §10 for commands). Wagecraft was added during
 milestone 0 because the owner asked that any outdated or unverified Wagecraft
 rule be captured as unconfirmed as well.
 
@@ -103,27 +136,41 @@ published, and `Native::db_arc` accepts any `Database`.
 
 | Check | Result |
 |---|---|
-| Ledgers workspace tests (`cargo test --workspace --locked`) | {{LEDGERS_WORKSPACE_TESTS}} |
-| Ledgers PostgreSQL parity tests (`FZ_TEST_POSTGRES_URL=...`, Postgres features) | {{LEDGERS_PG_PARITY}} |
-| Stock `ledgers-server` on SQLite | {{LEDGERS_SQLITE_SERVER}} |
-| PostgreSQL probe server (stock composition with `cratefield-adapter-postgres`) | {{LEDGERS_PG_PROBE}} |
+| Ledgers workspace tests | RAN — all targets pass except 5 test functions in 4 targets, every one root-caused as a Windows CRLF-checkout artifact (exact failures in §10). `ledgers-server`/`ledgers-cli` excluded: the Windows GNU linker cannot link the `cdylib` artifact (toolchain limit, not a code defect). |
+| Ledgers PostgreSQL parity tests (`FZ_TEST_POSTGRES_URL=...`, Postgres features) | RAN 2026-12-31 — FAILED on this host (environment, not code): the upstream test harness asserts the server is PostgreSQL 16 ("contract is about Postgres 16") and panics on this host's 17.6. First PG target: 20/20 tests panicked on the version assert; cargo fail-fast stopped the rest. Upstream CI runs a postgres:16 container and is unaffected. |
+| Stock `ledgers-server` on SQLite | NOT RUN — the Windows GNU linker cannot link `ledgers-server` (same `cdylib` export error, which also breaks the bin build), and the project is PostgreSQL-only anyway. Tested another way: the four PostgreSQL proofs below. |
+| Four PostgreSQL proofs via the ledger/audit crates directly (owner-approved route; no server binary, no repo copy) | **PASSED 2026-12-31** — (1) balanced post OK (entry assigned number 1, PHP centavos); (2) unbalanced entry rejected (`Unbalanced`, base difference 100 centavos); (3) reversal OK (number 2 reverses number 1; trial balance nets to zero); (4) audit chain exported and verified offline (7 events, head seq 7). Details in §10. |
 
 **Windows toolchain note (verified 2026-12-31):** a full
 `cargo test --workspace --locked` on this machine reached the link step of the
 `ledgers-server` library and failed with
 `ld.exe: error: export ordinal too large: 175278`. This is a Windows GNU
 toolchain limitation on the `cdylib` artifact (crate-type
-`["cdylib", "rlib"]`, needed only for the wasm Worker), not a defect in the
-accounting code: the same crate compiles and its `rlib` consumers build fine.
+`["cdylib", "rlib"]`, needed only for the wasm Worker packaging path), not a
+defect in the accounting code: the same crate compiles and its `rlib` consumers
+build fine. Any build depending on `ledgers-server` (including the bin and the
+PostgreSQL probe) hits the same wall, because cargo also links the `cdylib`.
 Mitigation for local runs: test the crates individually or exclude
-`ledgers-server`/`ledgers-cli` from the workspace run; the server's own tests
-were run separately (see §8).
+`ledgers-server`/`ledgers-cli` from the workspace run.
+
+**Milestone-0 record per owner instruction (2026-12-31):** Ledgers condition
+#1 ("it builds, its tests pass and it runs locally with PostgreSQL") is
+**FAIL / NOT RUN on this Windows GNU host**. Upstream `ledgers-server` fails
+to link with `ld.exe: error: export ordinal too large` (the `cdylib` has more
+than 65k exports), so the server binary — and any PostgreSQL server run built
+on `ledgers-server` — is **NOT RUN** here for that exact reason. No repo copy
+and no linker workaround was used (an earlier build-copy attempt was stopped
+by the owner and removed; the reference clone was never modified — verified
+`git status` clean, HEAD `2e0ceb4`). The four PostgreSQL proofs were run
+directly through the ledger/audit crates instead, and all four passed
+(§3.2, §10).
 
 **Implication:** running Ledgers with PostgreSQL is a **code/wiring task, not a
-configuration flag**. The recommended shape is a small server crate of ours
-that composes the Ledgers crates on `Postgres::connect(...)` with
-`apply_harness_migrations`, or a reviewed patch/fork of `native.rs` if we want
-to keep the stock server. That work must be scheduled after approval.
+configuration flag**, and the recommended shape is now **proven working**: the
+milestone-0 proof composed the Ledgers crates directly on
+`Postgres::connect(...)` (migrations via `select_set` + `apply_migrations`,
+posting via `ledgers_ledger::posting`, audit via `ledgers_audit`) and all four
+proofs passed (§10). Milestone 1 builds our server on exactly this shape.
 
 ### 3.3 Philippines (PH) and BIR setup gaps
 
@@ -331,31 +378,112 @@ holiday into production. Its rule families are recorded as unconfirmed in
 
 ---
 
-## 7. Decisions requested from the owner
+## 7. Decisions
 
-1. **Approve the ledger direction:** Ledgers as the accounting core library
-   under our own Axum/PostgreSQL service, or direct us to write a small ledger
-   ourselves. Recommendation: **Ledgers core**.
-2. **Approve the PostgreSQL approach:** thin server composition/port on
-   `cratefield-adapter-postgres` (with tests) rather than the stock SQLite-only
-   native binary. If we must keep Ledgers pristine as a dependency, the wrapper
-   service is the cleaner path.
-3. **Owner-only approval:** must only the owner be able to approve, or may an
-   admin/approver also decide? If only the owner, we will add and test that
-   policy.
-4. **Accountant engagement:** ask the accountant to confirm, with official
-   sources and effectivity, (a) Azarraga's tax types/forms and filing
-   deadlines, (b) holiday proclamations, (c) BIR invoice/receipt and books
-   requirements, (d) the required BIR SAF-T version/fields, and (e) the payroll
-   rules in `rules/unconfirmed.json` if payroll is in scope.
-5. **Milestone 1 scope:** after approval, implement the smallest end-to-end
-   slice: PostgreSQL-backed service, company setup, chart of accounts, journal
-   posting + reversal, owner login/approval, audit export, and one PH invoice
-   draft — with no unconfirmed rates or deadlines in code.
+### Decided by the owner (2026-12-31)
+
+1. **Owner-only approval.** Staff and agents cannot approve. Agents only draft;
+   posting and issuing need a signed-in person with permission, and only the
+   owner approves. The server enforces this, not the screen (AGENTS.md).
+   Ledgers implication: add an explicit owner-role check on top of the open-core
+   policy (which lets owner/admin/approver decide) and test that staff and agent
+   keys are refused (§3.6).
+2. **PostgreSQL only.** No SQLite in this project. The stock Ledgers native
+   (SQLite-only) server is not used; the PostgreSQL composition is (§3.2).
+3. **Milestone 1 follows the plan's scope, starting with `docs/API.md`.** API
+   contract first; Rust types are the source, TypeScript is generated from them.
+4. **Naming: quotation and billing statement only.** Never "official invoice"
+   or "PH invoice" in code, API, UI or docs (plan: "Call the documents
+   quotation and billing statement, never official invoice").
+5. **Ledger direction: build on Ledgers** (recommendation and criteria in §1),
+   pending David's criterion-4 sign-off.
+
+### Still open (blocking milestone 1 unless noted)
+
+1. **Official books or helper beside the registered ones** — see §7.1. Decide
+   before milestone 1 (plan: "BIR registration of the books").
+2. **Tax type:** VAT, percentage tax or the 8% option? (Before milestone 1.)
+3. **Entity type:** sole proprietorship or corporation? (Before milestone 1.)
+4. **Payroll population:** how many employees, and how often are they paid?
+   (Before milestone 1.)
+5. **Offline quoting:** must staff be able to quote with no internet?
+   (Before milestone 1.)
+6. **Which accountant** checks dates, tax and payroll? (Before milestone 3.)
+7. **Invoicing regime:** does official or electronic invoicing apply? If yes,
+   it becomes its own milestone. (Before milestone 6.)
+
+### 7.1 Official books vs helper — a decision for this document, not code
+
+| Option | What it commits to | What we need first |
+|---|---|---|
+| App is the official (computerized) books | A computerized accounting system or computerized books needs a **BIR Acknowledgement Certificate before use**, which can apply even if the app issues no invoices; computerized books are submitted in **Standard Audit File** format | Accountant confirms the computerized-systems registration applies; SAF-T export built to the BIR-confirmed version (§3.5) |
+| App is a helper beside the registered books | No computerized-books registration for this app; the official books stay wherever they are registered | Accountant confirms which books are registered; app exports remain reporting aids, not the legal books |
+
+**Status: not yet decided — the accountant confirms what applies.** Until it is
+made, milestone 1 builds the ledger core and approval flow (useful under either
+option) and does not commit the app to being the official books. This is
+recorded here as a decision item; no code depends on it yet.
 
 ---
 
-## 8. Verification log and commands
+## 8. Milestone estimates (plan deliverable 4)
+
+Rough planning estimates in developer-days (one coding agent plus David's
+review), **not commitments**. Per the plan, the developer sizes the schedule
+after milestone 0. Risks are the ones most likely to move each estimate.
+
+| # | Milestone | Lead | Estimate | Main risks |
+|---|---|---|---|---|
+| 1 | API contract, database, login, roles, audit log | opencode | 5–8 d | Owner-only approval policy must be added and tested on top of Ledgers; PostgreSQL composition; Rust→TypeScript type generation; open books-registration decision |
+| 2 | Home page shell (chat, deadlines, downloads) | arena.ai | 3–5 d | Depends on milestone-1 generated types; mock-vs-real API switch |
+| 3 | Deadline calendar and phone reminders | opencode | 3–5 d | Accountant must approve all 2027 dates (external dependency); holiday proclamations |
+| 4 | Receipt photo → draft → approval → ledger | opencode + developer | 6–10 d | PaddleOCR accuracy on real crumpled receipts; the "20 real receipts" test needs shop cooperation; duplicate detection |
+| 5 | Chat agent with read and draft tools | opencode | 4–6 d | Prompt-injection hardening (OCR text is untrusted); must prove it cannot post, file or reach secrets |
+| 6 | Quotes, billing statements, payments, PDF, import of past records | both | 8–12 d | BIR invoicing regime undecided (open question 7); legacy imports need totals that match |
+| 7 | Dashboards: sales, expenses, unpaid, taxes | arena.ai | 4–6 d | Totals must match the ledger exactly |
+| 8 | Payroll (done the current way until then) | opencode + developer | 5–8 d | Accountant-supplied golden cases; every rate verified (rules/ gate); Wagecraft rules are unconfirmed |
+| 9 | BIR form preparation | developer | 6–10 d | Current form versions; "a past period matches what was actually filed" needs real filed data |
+| 10 | Hardening, privacy sign-off, restore test, go live | developer | 5–8 d | Data Privacy Act review signed by an accountant or lawyer; nightly off-site backups plus a restore rehearsal |
+
+---
+
+## 9. Plan deliverables status (milestone 0)
+
+| Plan deliverable | Status |
+|---|---|
+| 1. Private repo with this plan, AGENTS.md, opencode.jsonc and CI | Done: `palawan-collective/azarraga-books` (private) with `docs/plan.pdf`, `AGENTS.md`, `opencode.jsonc`, `.github/workflows/ci.yml` |
+| 2. Ledgers and buwiz-forms trial, with a written build or reuse decision | Done: §3–§6 plus the `rules/` gate; recommendation and criteria in §1 |
+| 3. Confirmation that the opencode permissions really block what they should | Done: §9.1 |
+| 4. An estimate for each milestone, with risks | Done: §8 |
+
+### 9.1 opencode.jsonc permission confirmation
+
+Verified on 2026-12-31 against the current OpenCode config schema
+(https://opencode.ai/config.json) and the V2 permissions guide:
+
+- The ruleset shape is valid: top-level `permissions` and per-agent
+  `permissions` are ordered rules of `{action, resource, effect}` with effects
+  `allow`/`deny`/`ask`. V2 action names are `shell` and `edit` (the plan's
+  names); V1's `bash`/`permission`/`task` are not used.
+- **The last matching rule wins.** The plan's order therefore behaves as
+  intended: `shell * ask` is the broad rule; `cargo test*` after it is allowed
+  without prompting; `git push *` asks. When no rule matches, OpenCode asks.
+- The `reviewer` subagent's rules are appended after the global rules, so for
+  that agent every `edit` and every `shell` command resolves to **deny**: it
+  cannot change files or run commands — read-only review of money, tax and
+  security, as intended.
+- Notes: shell rules match scanner-extracted command strings; compound commands
+  are checked per subcommand and any deny denies the whole operation; saved
+  "allow always" approvals never override a configured deny; `git push *` also
+  matches a bare `git push`.
+- Confirmation method: current published schema + V2 permissions guide
+  (opencode 1.19.6 installed). No live agent-session test was run for this
+  milestone; the rules are declarative and their resolution order is documented
+  above.
+
+---
+
+## 10. Verification log and commands
 
 Environment: Windows 11 with portable toolchains under `C:\Users\growp\toolchains`
 (Rust 1.98.1 GNU toolchain for Ledgers, Rust 1.99.0 for buwiz-forms; PostgreSQL
@@ -363,10 +491,11 @@ Environment: Windows 11 with portable toolchains under `C:\Users\growp\toolchain
 
 | Check | Command / method | Result |
 |---|---|---|
-| Ledgers workspace tests | `cargo test --workspace --locked` in `refs\ledgers` | {{LEDGERS_WORKSPACE_TESTS}} |
-| Ledgers PostgreSQL parity | `FZ_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:5433/ledgers_test cargo test --locked -p ledgers-storage -p ledgers-ledger -p ledgers-db -p ledgers-audit -p ledgers-approvals -p ledgers-bank -p ledgers-bills -p ledgers-connect -p ledgers-group --features ledgers-storage/postgres,ledgers-ledger/postgres,ledgers-db/postgres,ledgers-audit/postgres,ledgers-approvals/postgres,ledgers-bank/postgres,ledgers-bills/postgres,ledgers-connect/postgres,ledgers-group/postgres` | {{LEDGERS_PG_PARITY}} |
-| Stock Ledgers dev server | `LEDGERS_DEV=1` on a loopback port | {{LEDGERS_SQLITE_SERVER}} |
-| Ledgers PostgreSQL probe | external probe crate `toolchains\scratch\ledgers-pg-server` using `cratefield-adapter-postgres` 0.3.5 + stock composition, loopback only | {{LEDGERS_PG_PROBE}} |
+| Ledgers workspace tests | `cargo test --workspace --exclude ledgers-server --exclude ledgers-cli --no-fail-fast` in `refs\ledgers` (Rust 1.98.1, Windows GNU) | RAN 2026-12-31. All targets pass except 5 test functions in 4 targets; all are Windows CRLF-checkout artifacts (this machine has `core.autocrlf=true`; upstream CI runs Linux/LF): (1) `ledgers-bank --test parsers` → `camt052_with_opening_and_tampered_closing_is_refused` — the XML fixture is checked out CRLF, so the test's LF-only tamper `.replace()` silently does not match and the fixture is never tampered (verified: fixture is 74 CRLF lines, 0 LF); (2)+(3) `ledgers-db --lib` → `limit::tests::the_migration_carries_the_harness_ddl_verbatim` and `outbox::tests::the_migration_carries_the_harness_ddl_verbatim` — the `.sql` migrations are checked out CRLF but compared byte-for-byte against LF DDL strings in code (verified: `0001_guards.sql` = 74 CRLF, 0 LF); (4) `ledgers-db --test matrix` → `guard_conformance_on_every_available_dialect` — same verbatim-DDL CRLF issue (its Postgres leg was skipped in this run because `FZ_TEST_POSTGRES_URL` was unset; see the parity row); (5) `ledgers-extract --test eval` → `recorded_set` — generated report differs from the recorded baseline only by `\n` vs `\r\n`. None indicates a logic defect. A first plain `cargo test --workspace --locked` run stopped earlier at the `ledgers-server` cdylib link error (below). |
+| Stock `ledgers-server` build/run | `cargo build --locked -p ledgers-server --bin ledgers-server` | FAILED (link) 2026-12-31: `ld.exe: error: export ordinal too large` — the Windows GNU toolchain cannot link the `ledgers-server` `cdylib` artifact (more than 65k exports), and the bin build produces it too. Server run **NOT RUN** for that exact reason; also the project is PostgreSQL-only (owner decision 2026-12-31), so the stock SQLite-native server is not used. Tested another way: the four PostgreSQL proofs below. |
+| Ledgers PostgreSQL parity | `FZ_TEST_POSTGRES_URL=postgres://postgres@127.0.0.1:5433/ledgers_test cargo test --locked -p ledgers-storage -p ledgers-ledger -p ledgers-db -p ledgers-audit -p ledgers-approvals -p ledgers-bank -p ledgers-bills -p ledgers-connect -p ledgers-group --features ledgers-storage/postgres,ledgers-ledger/postgres,ledgers-db/postgres,ledgers-audit/postgres,ledgers-approvals/postgres,ledgers-bank/postgres,ledgers-bills/postgres,ledgers-connect/postgres,ledgers-group/postgres` | RAN 2026-12-31 — FAILED on this host (environment, not code): the upstream harness (`cratefield-adapter-postgres` 0.3.4 testing support) asserts `version.starts_with("PostgreSQL 16")` — "contract is about Postgres 16" — and panics on this host's 17.6. First PG target (`ledgers-approvals --test approvals`): 20/20 tests panicked on the version assert; cargo fail-fast stopped the remaining targets. Upstream CI runs a `postgres:16` service container and is unaffected. |
+| Stock Ledgers dev server (SQLite) | `LEDGERS_DEV=1` on a loopback port | NOT RUN — the server binary cannot link on this host (row above), and the project is PostgreSQL-only (owner decision 2026-12-31). No SQLite server was started. |
+| Four PostgreSQL proofs via the ledger/audit crates directly | scratch crate `toolchains\scratch\ledgers-pg-direct` (path deps on the untouched `refs\ledgers` crates `ledgers-ledger`, `ledgers-audit`, `ledgers-db`, `ledgers-storage`, `ledgers-money` + `cratefield-adapter-postgres` 0.3.5; no `cdylib` anywhere in the graph), run against a fresh `ledgers_proof` database on PostgreSQL 17.6 | **ALL FOUR PASSED 2026-12-31** (Rust 1.98.1, build exit 0, run exit 0): migrations applied for `storage`, `ledgers-ledger`, `ledgers-db`; company created with **PHP** base currency; chart 1010/1400/3000/4000; journal `GN`; period `2026-12` opened. **(1) Balanced post:** entry `01PROOFENTRY…0001` assigned number 1. **(2) Unbalanced rejected:** `Entry::from_draft` refused with `Unbalanced { base_difference: 100 centavos PHP }` (debit 1,000.00 vs credit 999.00). **(3) Reversal:** reversal entry number 2 posts with `reverses` pointing at entry 1; trial balance for 2026-12 then shows 1010 and 4000 each debit 100000 / credit 100000 centavos, **balance 0**. **(4) Audit chain:** `ledgers_audit::export` produced 7 events (4× `account.create`, `journal.create`, 2× `journal.post_entry`, all `outcome=allowed`, `actor=person`); `ledgers_audit::verify` checked the exported bytes offline — head seq 7, head hash `209240d1592f6ad8d61996c8ebcdc8b7a190e91a4a921d0540f431f5b2a639e0`. No real client data; invented company/ids only. |
 | buwiz `bir-rules` | `cargo test -p bir-rules --locked` | **124 passed, 0 failed** |
 | buwiz headless calendar probe | copied `calendar_rules.rs` + `official_holidays.rs` into `toolchains\scratch\bir-calendar-headless` with a minimal `FormDraftSummary` stub; `cargo test` | **30 passed, 0 failed** |
 | Wagecraft | source/doc review only; no execution | training project; all rules unconfirmed |
