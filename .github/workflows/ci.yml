@@ -1,0 +1,81 @@
+# CI per docs/plan.pdf: cargo fmt --check, cargo clippy -- -D warnings,
+# cargo test, cargo deny check licenses advisories, npm run build, pytest.
+# The code jobs activate themselves when server/, web/ and ocr/ exist; the
+# docs job guards the milestone-0 files that exist today.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Required milestone-0 files exist
+        run: |
+          test -f AGENTS.md
+          test -f opencode.jsonc
+          test -f docs/plan.pdf
+          test -f docs/decisions.md
+          test -f rules/README.md
+          test -f rules/unconfirmed.json
+      - name: Rules register is valid JSON
+        run: python3 -m json.tool rules/unconfirmed.json > /dev/null
+      - name: opencode.jsonc parses as JSONC
+        run: |
+          python3 - <<'EOF'
+          import json, re
+          text = open('opencode.jsonc', encoding='utf-8').read()
+          text = re.sub(r'^\s*//.*$', '', text, flags=re.M)
+          json.loads(text)
+          EOF
+
+  rust:
+    if: ${{ hashFiles('server/Cargo.toml') != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.98.1"
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy -- -D warnings
+      - run: cargo test
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses advisories
+
+  web:
+    if: ${{ hashFiles('web/package.json') != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+
+  ocr:
+    if: ${{ hashFiles('ocr/requirements.txt') != '' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ocr
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: pytest
