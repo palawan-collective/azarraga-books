@@ -3,9 +3,26 @@ name = "azarraga-server"
 version = "0.1.0"
 edition = "2024"
 publish = false
-description = "Azarraga Books server — API contract (milestone 1a): types only, no DB/auth/ledger yet"
+description = "Azarraga Books server — Axum API, PostgreSQL-only, small ledger, hash-chained audit (milestone 1b)"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ts-rs = { version = "10", features = ["serde-compat"] }
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "json"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["limit"] }
+argon2 = { version = "0.5", features = ["std", "rand", "simple"] }
+rand = "0.8"
+sha2 = "0.10"
+hex = "0.4"
+ulid = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

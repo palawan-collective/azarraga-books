@@ -5,8 +5,9 @@ Aluminum** (Puerto Princesa, PH). Staff use it from phones: chat box,
 deadlines, documents, dashboards. The frontend is built separately by
 arena.ai.
 
-**Status: milestone 0 (reference review) — complete, awaiting owner approval.
-No application code exists yet.**
+**Status: milestone 0 approved; milestone 1a (API contract) merged; milestone
+1b (server implementation + frontend integration) on branch `milestone-1b`,
+awaiting developer review.**
 
 ## Read first
 

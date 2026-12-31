@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+:root {
+  --azarraga-blue: #0F4C81;
+  --azarraga-blue-dark: #072642;
+  --azarraga-blue-hover: #0A3861;
+  --glazing-cyan: #0089B8;
+  --cobalt-focus: #1D6FD8;
+  --safety-amber: #D97706;
+  --safety-amber-bg: #FFF5DE;
+  --safety-amber-ink: #7C3800;
+  --palawan-emerald: #0E7A4D;
+  --palawan-emerald-bg: #E6F6EE;
+  --terracotta-expense: #C23B22;
+  --terracotta-expense-bg: #FDECE9;
+  --drafting-vellum: #F5F8FC;
+  --drafting-paper: #FFFFFF;
+  --aluminum-slate: #435A70;
+  --steel-hairline: #B4C7DA;
+}
+
+@layer base {
+  html {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #EAF1F8;
+    background-image:
+      linear-gradient(to right, rgba(15, 76, 129, 0.065) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 76, 129, 0.065) 1px, transparent 1px),
+      linear-gradient(to right, rgba(15, 76, 129, 0.11) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 76, 129, 0.11) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    background-position: -1px -1px;
+    color: var(--azarraga-blue-dark);
+  }
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+}
+
+.font-mono-tech {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.peso-num {
+  font-family: 'Space Grotesk', 'IBM Plex Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural Drafting Sheet Card with crisp corner registration ticks */
+.arch-sheet {
+  position: relative;
+  background: var(--drafting-paper);
+  border: 1.5px solid #9CB6D0;
+  box-shadow: 0 2px 0 rgba(15, 76, 129, 0.12), 0 8px 24px rgba(7, 38, 66, 0.06);
+}
+
+.arch-corners::before,
+.arch-corners::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.arch-corners::before {
+  top: -2px;
+  left: -2px;
+  border-top: 3px solid #0F4C81;
+  border-left: 3px solid #0F4C81;
+}
+
+.arch-corners::after {
+  bottom: -2px;
+  right: -2px;
+  border-bottom: 3px solid #0F4C81;
+  border-right: 3px solid #0F4C81;
+}
+
+/* Blueprint diagonal hatching for unconfirmed / blueprint callout accents */
+.hatch-amber {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(217, 119, 6, 0.08),
+    rgba(217, 119, 6, 0.08) 6px,
+    rgba(255, 245, 222, 0.95) 6px,
+    rgba(255, 245, 222, 0.95) 12px
+  );
+}
+
+.hatch-blue {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(15, 76, 129, 0.06),
+    rgba(15, 76, 129, 0.06) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+}
+
+/* Custom architectural blueprint scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #0F4C81 #DCE8F3;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #DCE8F3;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #0F4C81;
+  border: 2px solid #DCE8F3;
+  border-radius: 2px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #072642;
+}
+
+/* Receipt scan sweep animation */
+@keyframes scanBeam {
+  0% {
+    transform: translateY(0%);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 0.9;
+  }
+}
+
+.animate-scan-beam {
+  animation: scanBeam 1.3s ease-in-out infinite;
+}
+
+/* Stamp pop animation */
+@keyframes stampIn {
+  0% {
+    transform: scale(1.12) rotate(-2deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-stamp {
+  animation: stampIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+/* Focus visibility in bright outdoor light */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid #1D6FD8;
+  outline-offset: 2px;
+}

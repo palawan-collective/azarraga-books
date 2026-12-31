@@ -63,6 +63,7 @@ Every non-2xx response is an `ErrorEnvelope`:
 | `unprocessable` | 422 | Semantically invalid (unknown customer, empty quote lines) |
 | `rate_limited` | 429 | Login or model-call rate limit |
 | `rule_unconfirmed` | 422 | A rate/deadline/form rule needed is not confirmed by the accountant yet (`rules/` gate) |
+| `not_implemented` | 501 | Endpoint exists in the contract but is not built yet in this milestone (e.g. `/chat` — the agent is milestone 5) |
 
 ---
 
@@ -397,18 +398,120 @@ Errors: `401`.
 hand-write TypeScript contract types and do not edit the generated
 file** — change the Rust contract, regenerate, commit both.
 
-## 5. Mock-data reconciliation — BLOCKED (deferred, not skipped silently)
+## 5. Mock-data reconciliation (Arena Home frontend ↔ contract)
 
-The milestone-1a task list requires reading `web/src/data/mockData.ts`
-and listing every mock field renamed or dropped against this contract.
-**`web/` is not in this repository yet** (verified 2026-12-31: no
-`web/` on `main`, on `milestone-0`, on any branch, or in any org
-repository); Arena's frontend merges later. The reconciliation is
-therefore **deferred until the frontend lands**: at that point every
-mock field must be mapped to a contract type, renamed, or dropped, and
-the list committed with the merge. No reconciliation was invented.
+The frontend arrived as `bookkeeping-app-home-screen.zip` on `main`
+(merged 2026-12-31) and was reconciled against this contract and
+`web/src/types/api.ts`. Mock data lives in
+`web/src/data/mockBookkeepingData.ts`. Full list of renames, changes
+and role fixes:
 
-## 6. Out of scope for milestone 1a
+### 5.1 Money — peso decimals → whole centavos (renamed `*Centavos`)
+
+| Mock field (old) | New (contract-aligned) |
+|---|---|
+| `DraftEntry.unitPrice` | `unitPriceCentavos` |
+| `DraftEntry.netAmount` | `netAmountCentavos` |
+| `DraftEntry.taxAmount` | `taxAmountCentavos` |
+| `DraftEntry.totalAmount` | `totalAmountCentavos` |
+| `CheckField` `'totalAmount'` | `'totalAmountCentavos'` |
+| `DuplicateHint.matchAmount` | `matchCentavos` |
+| `BirDeadline.estimatedPeso` | `estimatedCentavos` |
+| `MockReceipt.items[].amount` | `items[].amountCentavos` |
+| `MockReceipt.vatAmount` | `vatCentavos` |
+| `MockReceipt.totalAmount` | `totalCentavos` |
+| `UNPAID_STATEMENTS[].billed` / `.paid` | `billedCentavos` / `paidCentavos` |
+| `PAYROLL.staff[].gross` / `.taxHeld` | `grossCentavos` / `taxHeldCentavos` |
+| `SALES_THIS_MONTH` | `SALES_THIS_MONTH_CENTAVOS` |
+| `q1Sales[].total` | `totalCentavos` |
+| 2316 worksheet preview amounts | centavo integers |
+
+Behavior changes that follow: `formatPeso(centavos)` is display-only
+(centavos → ₱ string; the contract value stays whole centavos); the
+VAT-inclusive split uses integer arithmetic (`net = floor(gross×25/28)`,
+`tax = gross − net` — no float money math); chat amount parsing produces
+integer centavos from string parts; the edit sheet converts peso input
+to centavos on change.
+
+### 5.2 Tax profile → parameterized contract regime
+
+- Mock `TaxProfile = 'vat' | 'percentage'` → **`TaxRegime = 'vat' |
+  'percentage' | 'eight_percent'`** (the contract §3.4 union). The
+  prototype switch now offers all three; the 8% option shows the 2551Q
+  deadline set **until the accountant confirms** (rules gate).
+- The full parameterized `TaxProfile` (entity_type, employee_count,
+  pay_frequency, offline_quote_required, TIN/RDO, contacts) comes from
+  `GET/PUT /tax-profile` (owner only) when the real API is wired. The
+  on-screen switch is a prototype test control, not a product field.
+
+### 5.3 Naming — quotation / billing_statement only
+
+- Verified by grep on merge day: **no "invoice" wording existed** in the
+  frontend. The mock already used "Billing Statement", "Quote" and
+  "Sale Draft". Contract `DocumentKind` stays `{quotation,
+  billing_statement}`; there is no invoice kind. Nothing to rename;
+  verified and recorded.
+
+### 5.4 Role enforcement (UI mirrors the server; the server enforces)
+
+- **Approve is owner-only.** The Approve tab is not rendered for staff
+  (`BottomTabs` filters it; `App` gates the view; switching role to
+  staff leaves the tab). The chat "waiting" badge is disabled for
+  staff. `DraftCard` shows a lock note instead of an Approve button for
+  staff (pre-existing). `handleApprove`/`handleReturn` keep their role
+  guards.
+- **Payroll is owner-only in staff mode.** Payroll chat replies and the
+  payroll fast action return the owner-only notice for staff
+  (pre-existing); the payroll fast button renders locked for staff
+  (pre-existing). **New:** payroll documents (1601-C worksheet, 2316
+  certificates) carry `ownerOnly` and are filtered out of the staff
+  Files view.
+- `ROLE_INFO.canApprove` / `canSeePayroll` are kept as the UI mirror;
+  the server enforces both regardless of the screen (AGENTS.md).
+
+### 5.5 Deadlines
+
+- `confirmed`/`unconfirmed` status kept (contract `Deadline.status`).
+- Valid BIR form codes kept: `1601-C`, `2550Q`, `2551Q`, `1701Q`
+  (the union also carries `1604-C`, `2316`, `1701` — all from the plan
+  table / reference corpus). All demo deadlines remain `unconfirmed`
+  with sample estimates; real dates and amounts come only from
+  confirmed `rules/` entries (accountant gate). No date was invented.
+
+### 5.6 Dropped fields
+
+- None dropped. Prototype-only mock constructs (chat simulation,
+  `ConnectionMode`, mock clock, `FAKE_PAYMENT_METHODS` alias) are kept
+  and marked prototype-only; they are replaced by real `/chat` SSE and
+  server state when the API is wired.
+
+### 5.7 Build
+
+- `npm ci` and `npm run build` pass in `web/` (vite 7.3.7, single-file
+  output) after reconciliation.
+
+## 6. Milestone 1b implementation notes
+
+Milestone 1b implements this contract in `server/` (Axum + sqlx +
+PostgreSQL-only): migrations/schema, the small ledger (balanced entries
+only, i64 centavos, reversals only, hash-chained audit log), auth
+(hashed passwords, sessions, CSRF, login rate limit, owner/staff
+enforcement), and the endpoints above wired to the contract types.
+Still absent by design: OCR service and the live agent (`/chat`
+answers `501 not_implemented` — milestone 5).
+
+Rules-gate behavior in 1b:
+
+- Quote/billing `tax_centavos` is **0** until tax rates are confirmed in
+  `rules/` (totals are server-computed: subtotal = sum of lines).
+- `POST /payroll-runs` answers `422 rule_unconfirmed` until payroll
+  rates are confirmed (the model never calculates payroll).
+- `GET /forms` is empty and previews answer `rule_unconfirmed` until
+  form rules are confirmed.
+- `MonthlySummary.taxes_centavos` reflects tax amounts actually posted
+  to the ledger (0 while no tax rules are confirmed and posted).
+
+## 7. Out of scope for milestone 1a
 
 Database schema/migrations, auth implementation, the ledger, OCR
 service, and the live agent are later milestones (plan milestone
